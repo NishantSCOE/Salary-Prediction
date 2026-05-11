@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Salary Predictor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f4f6f9;
+      color: #333;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 0.92rem;
+      color: #666;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      padding: 32px 36px;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 6px;
+      letter-spacing: 0.3px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #dde1e9;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: #333;
+      background: #fafafa;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: #4f6ef7;
+      background: #fff;
+    }
+
+    .row {
+      display: flex;
+      gap: 16px;
+    }
+
+    .row .form-group {
+      flex: 1;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .btn-predict {
+      flex: 2;
+      padding: 12px;
+      background: #4f6ef7;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-predict:hover { background: #3a57d4; }
+    .btn-predict:active { background: #2e47c2; }
+
+    .btn-example {
+      flex: 1;
+      padding: 12px;
+      background: #f0f4ff;
+      color: #4f6ef7;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1.5px solid #c5d0fb;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-example:hover { background: #e0e8ff; }
+
+    .btn-clear {
+      flex: 1;
+      padding: 12px;
+      background: #fff;
+      color: #888;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1.5px solid #dde1e9;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-clear:hover { background: #f7f7f7; color: #555; }
+
+    .result-box {
+      display: none;
+      margin-top: 24px;
+      padding: 20px;
+      background: #eef1fe;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .result-box .label {
+      font-size: 0.85rem;
+      color: #555;
+      margin-bottom: 6px;
+    }
+
+    .result-box .salary {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #2e47c2;
+    }
+
+    .error-box {
+      display: none;
+      margin-top: 16px;
+      padding: 12px 16px;
+      background: #fff0f0;
+      border-radius: 8px;
+      color: #c0392b;
+      font-size: 0.9rem;
+    }
+
+    .metrics {
+      margin-top: 28px;
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .metric-card {
+      flex: 1;
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+    }
+
+    .metric-card .metric-label {
+      font-size: 0.78rem;
+      color: #777;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .metric-card .metric-value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #1a1a2e;
+    }
+
+    .spinner { display: none; }
+  </style>
+</head>
+<body>
+
+  <h1>Salary Predictor</h1>
+  <p class="subtitle">Linear Regression Model &mdash; Predict salary based on your profile</p>
+
+  <div class="card">
+    <div class="row">
+      <div class="form-group">
+        <label for="age">Age</label>
+        <input type="number" id="age" name="age" min="18" max="70" placeholder="e.g. 30" required />
+      </div>
+      <div class="form-group">
+        <label for="experience">Years of Experience</label>
+        <input type="number" id="experience" name="experience" min="0" max="50" placeholder="e.g. 5" required />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="gender">Gender</label>
+      <select id="gender" name="gender" required>
+        <option value="" disabled selected>Select gender</option>
+        {% for g in genders %}
+        <option value="{{ g }}">{{ g }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="education">Education Level</label>
+      <select id="education" name="education" required>
+        <option value="" disabled selected>Select education level</option>
+        {% for e in edu_levels %}
+        <option value="{{ e }}">{{ e }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="job_title">Job Title</label>
+      <select id="job_title" name="job_title" required>
+        <option value="" disabled selected>Select job title</option>
+        {% for j in job_titles %}
+        <option value="{{ j }}">{{ j }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-predict" id="predict-btn" onclick="predict()">Predict Salary</button>
+      <button class="btn-example" onclick="fillExample()">Fill Example</button>
+      <button class="btn-clear" onclick="clearForm()">Clear</button>
+    </div>
+
+    <div class="result-box" id="result-box">
+      <div class="label">Predicted Annual Salary</div>
+      <div class="salary" id="salary-output"></div>
+    </div>
+
+    <div class="error-box" id="error-box"></div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric-card">
+      <div class="metric-label">Model</div>
+      <div class="metric-value">Linear Regression</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">R² Score</div>
+      <div class="metric-value">{{ r2 }}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">MSE</div>
+      <div class="metric-value">{{ "{:,.0f}".format(mse) }}</div>
+    </div>
+  </div>
+
+  <script>
+    function fillExample() {
+      document.getElementById('age').value = 35;
+      document.getElementById('experience').value = 8;
+      document.getElementById('gender').value = 'Male';
+      document.getElementById('education').value = "Master's";
+      document.getElementById('job_title').value = 'Software Engineer';
+      document.getElementById('result-box').style.display = 'none';
+      document.getElementById('error-box').style.display = 'none';
+    }
+
+    function clearForm() {
+      document.getElementById('age').value = '';
+      document.getElementById('experience').value = '';
+      document.getElementById('gender').value = '';
+      document.getElementById('education').value = '';
+      document.getElementById('job_title').value = '';
+      document.getElementById('result-box').style.display = 'none';
+      document.getElementById('error-box').style.display = 'none';
+    }
+
+    async function predict() {
+      const fields = ['age', 'gender', 'education', 'job_title', 'experience'];
+      const formData = new FormData();
+      for (const f of fields) {
+        const val = document.getElementById(f).value;
+        if (!val) { alert('Please fill in all fields.'); return; }
+        formData.append(f, val);
+      }
+
+      const btn = document.getElementById('predict-btn');
+      btn.textContent = 'Predicting...';
+      btn.disabled = true;
+
+      document.getElementById('result-box').style.display = 'none';
+      document.getElementById('error-box').style.display = 'none';
+
+      try {
+        const res = await fetch('/predict', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        if (data.error) {
+          document.getElementById('error-box').textContent = 'Error: ' + data.error;
+          document.getElementById('error-box').style.display = 'block';
+        } else {
+          const formatted = '₹' + data.salary.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+          document.getElementById('salary-output').textContent = formatted;
+          document.getElementById('result-box').style.display = 'block';
+        }
+      } catch (e) {
+        document.getElementById('error-box').textContent = 'Request failed. Is the server running?';
+        document.getElementById('error-box').style.display = 'block';
+      }
+
+      btn.textContent = 'Predict Salary';
+      btn.disabled = false;
+    }
+  </script>
+</body>
+</html>
