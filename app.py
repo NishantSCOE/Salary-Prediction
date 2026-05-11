@@ -53,12 +53,9 @@ def predict():
     except Exception as e:
         return jsonify({'salary': None, 'error': str(e)})
 
-if __name__ == '__main__':
-    print("Starting...", flush=True)
-    app.run(debug=False)
-    
 import os
 
 if __name__ == "__main__":
+    print("Starting...", flush=True)
     port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port)
+    app.run(host="0.0.0.0", port=port, debug=False)
